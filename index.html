@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Giải Cứu Công Chúa - Mạch Điện</title>
+    <!-- Import Font Quicksand & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+/* 1. CẤU HÌNH CƠ BẢN */
+* {
+    box-sizing: border-box;
+    user-select: none;
+}
+
+body {
+    background-color: #2c3e50;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Quicksand', sans-serif;
+}
+
+/* KHUNG MÀN HÌNH CHÍNH (CỐ ĐỊNH 16:9) */
+#slide-container {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 50px rgba(0,0,0,0.5);
+    background: linear-gradient(to bottom, #87CEEB 0%, #E0F7FA 100%);
+    border: 8px solid #fff;
+    border-radius: 20px;
+    transform-origin: center center;
+}
+
+/* Trang trí Mây */
+.cloud {
+    position: absolute;
+    background: white;
+    border-radius: 50px;
+    opacity: 0.8;
+    z-index: 0;
+    animation: floatCloud 20s infinite linear;
+    box-shadow: 0 10px 15px rgba(0,0,0,0.05);
+}
+@keyframes floatCloud { from { transform: translateX(-200px); } to { transform: translateX(1400px); } }
+
+/* Lớp nội dung Game */
+#game-layer {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    height: 100%;
+}
+
+/* NÚT ĐIỀU KHIỂN NHẠC */
+#music-control {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 100;
+    background: white;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    font-size: 28px;
+    color: #FF6B81;
+    border: 4px solid #fff;
+    transition: 0.2s;
+    animation: pulseBtn 2s infinite;
+}
+#music-control:hover { transform: scale(1.1); }
+@keyframes pulseBtn { 0% {box-shadow: 0 0 0 0 rgba(255, 107, 129, 0.4);} 70% {box-shadow: 0 0 0 15px rgba(255, 107, 129, 0);} 100% {box-shadow: 0 0 0 0 rgba(255, 107, 129, 0);} }
+
+/* 2. TYPOGRAPHY & THEME */
+h1 {
+    font-weight: 700;
+    color: #FF6B81;
+    margin: 0 0 20px 0;
+    text-shadow: 3px 3px 0px #fff;
+    font-size: 60px;
+}
+
+h2 { font-size: 40px; color: #ff4757; margin: 10px 0; }
+h3 { font-size: 24px; color: #2f3542; }
+
+p, li, button, input { font-family: 'Quicksand', sans-serif; }
+
+/* 3. LOGIC CHUYỂN CẢNH */
+.screen {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 30px;
+    animation: zoomIn 0.4s ease-out;
+}
+.screen.active { display: flex; }
+
+@keyframes zoomIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+/* 4. CÁC NÚT BẤM VÀ THẺ */
+.btn-primary {
+    background: linear-gradient(to bottom, #FFA502, #FF7F50);
+    border: none; border-bottom: 5px solid #E67E22;
+    color: white; font-size: 28px; font-weight: 700;
+    padding: 15px 50px; border-radius: 50px;
+    cursor: pointer; transition: 0.1s; margin-top: 25px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+.btn-primary:active { transform: translateY(4px); border-bottom: 2px solid #E67E22; box-shadow: none; }
+.btn-primary:hover { filter: brightness(1.1); transform: translateY(-2px); }
+
+.card {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    padding: 25px;
+    border: 4px solid #fff;
+    text-align: center;
+    backdrop-filter: blur(5px);
+}
+
+/* ẢNH 3D CUTE */
+.img-3d {
+    filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+    transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.img-3d:hover { transform: scale(1.05); }
+
+/* --- TÙY CHỈNH TỪNG MÀN HÌNH --- */
+
+/* MÀN 1: LOBBY */
+.lobby-layout { display: flex; gap: 40px; align-items: flex-start; margin-top: 10px; }
+.qr-col { display: flex; flex-direction: column; gap: 20px; align-items: center; }
+/* Đã xóa .qr-frame vì không còn dùng */
+.input-name {
+    padding: 12px; border-radius: 10px; border: 2px solid #ccc; font-size: 18px; width: 220px; outline: none;
+}
+.btn-join {
+    padding: 12px 20px; background: #2ed573; color: white; border: none; border-radius: 10px; 
+    font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 #218c74;
+}
+.btn-join:active { transform: translateY(3px); box-shadow: none; }
+
+.student-list-box {
+    width: 500px; height: 350px; background: rgba(255,255,255,0.7);
+    border: 3px solid #70a1ff; border-radius: 20px; padding: 20px;
+    overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px;
+}
+.tag {
+    background: #70a1ff; color: white; padding: 8px 15px; border-radius: 20px; 
+    font-weight: bold; animation: popIn 0.3s; font-size: 18px;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.1);
+}
+
+/* MÀN 2: LUẬT CHƠI */
+.intro-container {
+    display: flex; align-items: center; justify-content: center; gap: 40px;
+    width: 90%; max-width: 1000px;
+    background: rgba(255,255,255,0.95); padding: 30px; border-radius: 30px;
+}
+.intro-text { text-align: left; font-size: 22px; line-height: 1.6; color: #2f3542; flex: 1; }
+
+/* MÀN 3: GAMEPLAY */
+.top-hud {
+    position: absolute; top: 20px; width: 90%; display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,255,255,0.85); padding: 10px 30px; border-radius: 50px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+}
+.progress-bg { flex: 1; height: 20px; background: #dfe4ea; margin: 0 30px; border-radius: 10px; overflow: hidden; border: 2px solid #fff; }
+.progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #f1c40f, #ff9f43); transition: width 0.5s; border-radius: 10px; }
+
+.stage-area {
+    display: flex; justify-content: space-between; width: 85%; align-items: flex-end; height: 180px; margin: 20px 0;
+    position: relative;
+}
+
+.q-box {
+    background: #fff; width: 950px; padding: 30px; border-radius: 25px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.1); border: 6px solid #2ed573;
+}
+.q-text { font-size: 30px; font-weight: bold; margin-bottom: 25px; color: #2f3542; }
+.ans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.btn-ans {
+    background: #f1f2f6; border: 3px solid #dfe4ea; padding: 18px; border-radius: 20px;
+    font-size: 20px; cursor: pointer; color: #57606f; font-weight: 600; transition: 0.2s;
+}
+.btn-ans:hover { background: #E0F7FA; border-color: #26C6DA; color: #00838F; transform: translateY(-2px); }
+.btn-ans:disabled { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
+
+/* MÀN 4 & 5: THẮNG/THUA */
+.monster-anim { animation: floatMonster 3s ease-in-out infinite; }
+@keyframes floatMonster { 0%, 100% {transform: translateY(0);} 50% {transform: translateY(-15px);} }
+
+.rank-box { background: white; width: 500px; padding: 20px; border-radius: 20px; margin-top: 10px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+.rank-row { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px dashed #ccc; font-size: 20px; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+<!-- KHUNG CHÍNH (Sẽ tự động scale vừa màn hình) -->
+<div id="slide-container">
+    
+    <!-- Nút Bật/Tắt Nhạc (Có hiệu ứng nhấp nháy để chú ý) -->
+    <div id="music-control" onclick="toggleMusic()" title="Bật/Tắt Nhạc Nền">
+        <i id="music-icon" class="fa-solid fa-volume-xmark"></i>
+    </div>
+    
+    <!-- Mây bay nền -->
+    <div class="cloud" style="width:200px; height:60px; top:50px; left:-200px; animation-duration:25s;"></div>
+    <div class="cloud" style="width:300px; height:90px; top:120px; left:-300px; animation-duration:35s; animation-delay:5s;"></div>
+    <div class="cloud" style="width:150px; height:50px; top:200px; left:-150px; animation-duration:40s; animation-delay:2s;"></div>
+
+    <div id="game-layer">
+
+        <!-- 1. MÀN HÌNH CHỜ -->
+        <div id="lobby-screen" class="screen active">
+            <h1>Giải Cứu Công Chúa</h1>
+            <h3 style="background:#fff; padding:8px 25px; border-radius:50px; box-shadow: 0 5px 10px rgba(0,0,0,0.05);">Chủ đề: Mạch Điện Diệu Kỳ</h3>
+            
+            <div class="lobby-layout">
+                <div class="qr-col">
+                    <!-- Thay thế bằng hình ảnh Hoàng tử & Công chúa -->
+                    <div style="background: rgba(255,255,255,0.6); padding: 20px; border-radius: 20px; display: flex; align-items: flex-end; gap: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); border: 4px solid #fff;">
+                        <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Prince.png" width="90" class="monster-anim" alt="Hoàng tử">
+                        <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Castle.png" width="110" alt="Lâu đài">
+                        <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Princess.png" width="90" class="monster-anim" style="transform: scaleX(-1);" alt="Công chúa">
+                    </div>
+                    
+                    <div style="display:flex; gap:5px; margin-top: 10px;">
+                        <input type="text" id="inp-name" class="input-name" placeholder="Nhập tên bạn...">
+                        <button class="btn-join" onclick="playerJoin()">Vào</button>
+                    </div>
+                </div>
+                <div class="student-list-box" id="list-area">
+                    <p style="width:100%; color:#999; text-align:center; margin-top:120px;" id="txt-wait">
+                        Nhập tên rồi bấm "Vào" để điểm danh nhé...
+                    </p>
+                </div>
+            </div>
+            
+            <button class="btn-primary" onclick="toScreen('intro-screen')">
+                Vào Trò Chơi <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- 2. LUẬT CHƠI -->
+        <div id="intro-screen" class="screen">
+            <h1>Giải Cứu Công Chúa</h1>
+            <div class="intro-container">
+                <!-- Hiệp sĩ 3D -->
+                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Prince.png" class="img-3d" width="160" alt="Prince">
+                
+                <div class="intro-text">
+                    <p><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Castle.png" width="30" style="vertical-align:middle"> <strong>Nhiệm vụ:</strong> Trả lời đúng <strong>9 câu hỏi</strong> để đến lâu đài.</p>
+                    <p><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Dragon.png" width="30" style="vertical-align:middle"> <strong>Cảnh báo:</strong> Sai 1 câu là <strong>Rồng</strong> bắt ngay (Chơi lại từ đầu)!</p>
+                    <p><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Activities/Trophy.png" width="30" style="vertical-align:middle"> <strong>Đua Top:</strong> Ai nhanh nhất sẽ được vinh danh.</p>
+                </div>
+
+                <!-- Công chúa 3D -->
+                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Princess.png" class="img-3d" width="160" alt="Princess">
+            </div>
+            <button class="btn-primary" onclick="startGame()">
+                Sẵn Sàng <i class="fa-solid fa-play"></i>
+            </button>
+        </div>
+
+        <!-- 3. MÀN CHƠI GAME -->
+        <div id="game-screen" class="screen">
+            <div class="top-hud">
+                <div style="font-size:24px; font-weight:bold; color:#ff6b81;">
+                    <i class="fa-regular fa-clock"></i> <span id="timer">00:00</span>
+                </div>
+                <div class="progress-bg"><div class="progress-bar" id="p-bar"></div></div>
+                <div style="font-size:24px; font-weight:bold; color:#333;">
+                    Câu <span id="q-idx" style="color:#2ecc71;">1</span>/9
+                </div>
+            </div>
+
+            <div class="stage-area">
+                <!-- Hiệp sĩ chạy -->
+                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Prince.png" class="img-3d" width="130" id="hero" alt="Hero">
+                
+                <!-- Công chúa đợi (mờ) -->
+                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Princess.png" class="img-3d" width="130" id="princess" style="opacity:0.6; filter: grayscale(0.5);" alt="Princess">
+            </div>
+
+            <div class="q-box">
+                <div class="q-text" id="q-content">Đang tải câu hỏi...</div>
+                <div class="ans-grid" id="ans-area"></div>
+            </div>
+        </div>
+
+        <!-- 4. GAME OVER -->
+        <div id="over-screen" class="screen">
+            <h1 style="color:#2f3542; font-size:80px;">GAME OVER!</h1>
+            
+            <!-- Rồng 3D -->
+            <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Dragon.png" class="img-3d monster-anim" width="220" alt="Dragon">
+            
+            <h2 style="color:#ff4757;">Bạn đã bị Rồng bắt rồi!</h2>
+            <p style="font-size:24px;">Cố lên! Hãy thử lại để cứu Công Chúa nhé.</p>
+            <button class="btn-primary" onclick="startGame()">
+                <i class="fa-solid fa-rotate-right"></i> Thử Lại
+            </button>
+        </div>
+
+        <!-- 5. CHIẾN THẮNG -->
+        <div id="win-screen" class="screen">
+            <h1 style="color:#2ed573; font-size:70px; text-align: center; line-height: 1.2; margin-bottom: 20px;">
+                GIẢI CỨU<br>THÀNH CÔNG!
+            </h1>
+            <div style="display:flex; align-items:flex-end; gap:20px; margin-bottom: 20px;">
+                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Prince.png" class="img-3d" width="150">
+                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Smileys/Revolving%20Hearts.png" width="80" class="monster-anim">
+                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Princess.png" class="img-3d" width="150" style="transform: scaleX(-1);">
+            </div>
+            
+            <div class="rank-box">
+                <h3 style="border-bottom:2px solid #eee; padding-bottom:10px;">🏆 Bảng Xếp Hạng</h3>
+                <div id="rank-list"></div>
+            </div>
+
+            <button class="btn-primary" onclick="toScreen('lobby-screen')">
+                <i class="fa-solid fa-house"></i> Về Trang Chủ
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // --- DỮ LIỆU CÂU HỎI ---
+    // Danh sách gốc (không thay đổi)
+    const data = [
+        { q: "Điều kiện để bóng đèn sáng là gì?", a: ["Mạch hở", "Mạch kín", "Ngược cực", "Công tắc mở"], c: 1 },
+        { q: "Mạch điện đơn giản gồm những gì?", a: ["Nguồn, dây", "Nguồn điện, bóng đèn, dây nối, khóa K", "Bóng, ampe kế", "Công tắc, trở"], c: 1 },
+        { q: "Kí hiệu nào biểu diễn bóng đèn?", a: ["───", "⊕", "Hình tròn có dấu ×", "Hai vạch song song"], c: 2 },
+        { q: "Công tắc có tác dụng gì?", a: ["Làm sáng đèn", "Đóng – ngắt mạch", "Cấp năng lượng", "Tăng cường độ"], c: 1 },
+        { q: "Khi công tắc mở, mạch điện thế nào?", a: ["Mạch kín", "Ngắn mạch", "Mạch hở", "Có dòng điện"], c: 2 },
+        { q: "Thiết bị nào tạo ra hiệu điện thế?", a: ["Pin/Acquy", "Bóng đèn", "Công tắc", "Dây dẫn"], c: 0 },
+        { q: "Nếu dây dẫn đứt, điều gì xảy ra?", a: ["Đèn sáng mạnh", "Đèn sáng yếu", "Mạch kín", "Mạch hở, đèn tắt"], c: 3 },
+        { q: "Lắp ngược cực pin thì sao?", a: ["Đèn không sáng", "Sáng thường", "Chớp tắt", "Cháy bóng"], c: 0 },
+        { q: "Vai trò của dây dẫn là gì?", a: ["Tạo ánh sáng", "Dẫn dòng điện", "Ngắt mạch", "Tăng thế"], c: 1 }
+    ];
+
+    let gameData = []; // Danh sách câu hỏi cho lượt chơi hiện tại (đã xáo trộn)
+    let curr = 0;
+    let timer;
+    let sec = 0;
+    let pName = "Bạn (Hiệp Sĩ)";
+    
+    // --- AUTO SCALE (QUAN TRỌNG ĐỂ CHIẾU) ---
+    function fitScreen() {
+        const box = document.getElementById('slide-container');
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const scale = Math.min(w / 1280, h / 720);
+        box.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', fitScreen);
+    fitScreen(); 
+
+    // ĐÃ XÓA ĐOẠN SCRIPT TẠO QR CODE Ở ĐÂY
+
+    // --- HỆ THỐNG ÂM THANH MARIO-STYLE (TẠO NHẠC BẰNG CODE) ---
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    let isMusicOn = false;
+    let bgInterval;
+
+    // Bộ tạo nhạc nền Mario-style CHẬM HƠN
+    function playMusicLoop() {
+        if(!isMusicOn || ac.state === 'suspended') return;
+        
+        const now = ac.currentTime;
+        const melody = [
+            { f: 659.25, t: 0.0, d: 0.15 }, // E5
+            { f: 659.25, t: 0.3, d: 0.15 }, // E5
+            { f: 659.25, t: 0.6, d: 0.15 }, // E5
+            { f: 523.25, t: 0.9, d: 0.15 }, // C5
+            { f: 659.25, t: 1.2, d: 0.15 }, // E5
+            { f: 783.99, t: 1.6, d: 0.3 }, // G5
+            { f: 392.00, t: 2.2, d: 0.3 }  // G4
+        ];
+        
+        melody.forEach(note => {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'square'; // Âm thanh 8-bit đặc trưng
+            osc.frequency.setValueAtTime(note.f, now + note.t);
+            
+            gain.gain.setValueAtTime(0.03, now + note.t); // Volume nhỏ
+            gain.gain.exponentialRampToValueAtTime(0.001, now + note.t + note.d);
+            
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now + note.t);
+            osc.stop(now + note.t + note.d + 0.1);
+        });
+    }
+
+    function toggleMusic() {
+        if(ac.state === 'suspended') ac.resume();
+        
+        isMusicOn = !isMusicOn;
+        const icon = document.getElementById('music-icon');
+        
+        if (isMusicOn) {
+            icon.className = 'fa-solid fa-volume-high';
+            playMusicLoop();
+            if(bgInterval) clearInterval(bgInterval);
+            bgInterval = setInterval(playMusicLoop, 2800);
+        } else {
+            icon.className = 'fa-solid fa-volume-xmark';
+            if(bgInterval) clearInterval(bgInterval);
+        }
+    }
+
+    // Hiệu ứng âm thanh Mario
+    function beep(type) {
+        if(ac.state==='suspended') ac.resume();
+        const o=ac.createOscillator(); const g=ac.createGain();
+        o.connect(g); g.connect(ac.destination);
+        const t=ac.currentTime;
+        
+        if(type==='pop'){
+            o.type = 'square';
+            o.frequency.setValueAtTime(200, t);
+            o.frequency.linearRampToValueAtTime(600, t+0.1);
+            g.gain.setValueAtTime(0.1, t); g.gain.linearRampToValueAtTime(0, t+0.1);
+            o.start(t); o.stop(t+0.1);
+        } else if(type==='ok'){
+            o.type='square'; 
+            o.frequency.setValueAtTime(400,t); 
+            o.frequency.linearRampToValueAtTime(1000,t+0.1);
+            o.frequency.linearRampToValueAtTime(1500,t+0.2);
+            g.gain.setValueAtTime(0.1,t); g.gain.linearRampToValueAtTime(0, t+0.3);
+            o.start(t); o.stop(t+0.3);
+        } else if(type==='err'){
+            o.type='sawtooth'; 
+            o.frequency.setValueAtTime(300,t); 
+            o.frequency.linearRampToValueAtTime(100,t+0.5);
+            g.gain.setValueAtTime(0.2,t); g.gain.linearRampToValueAtTime(0, t+0.5);
+            o.start(t); o.stop(t+0.5);
+        }
+    }
+
+    // --- LOGIC GAME ---
+    function toScreen(id) {
+        beep('pop');
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function playerJoin() {
+        if(!isMusicOn && ac.state !== 'closed') toggleMusic();
+
+        const inp = document.getElementById('inp-name');
+        const name = inp.value.trim();
+        if(name) {
+            pName = name;
+            document.getElementById('txt-wait').style.display='none';
+            const tag = document.createElement('div');
+            tag.className='tag'; tag.innerText=name;
+            document.getElementById('list-area').appendChild(tag);
+            inp.value='';
+            beep('pop');
+        }
+    }
+
+    function startGame() {
+        if(!isMusicOn) toggleMusic();
+
+        // Xáo trộn câu hỏi
+        gameData = [...data]; // Copy dữ liệu gốc
+        for (let i = gameData.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [gameData[i], gameData[j]] = [gameData[j], gameData[i]];
+        }
+
+        curr = 0; sec = 0;
+        document.getElementById('timer').innerText = "00:00";
+        if(timer) clearInterval(timer);
+        timer = setInterval(() => {
+            sec++;
+            const m = Math.floor(sec/60).toString().padStart(2,'0');
+            const s = (sec%60).toString().padStart(2,'0');
+            document.getElementById('timer').innerText = `${m}:${s}`;
+        }, 1000);
+        
+        // QUAN TRỌNG: Hiện màn hình trước để trình duyệt tính được chiều rộng sân khấu
+        toScreen('game-screen'); 
+        
+        // Sau đó mới tải câu hỏi (để hàm updateHeroPosition có thể đo kích thước)
+        setTimeout(() => {
+            loadQ();
+        }, 50);
+    }
+
+    // HÀM CẬP NHẬT VỊ TRÍ HIỆP SĨ (Tính động theo kích thước màn hình)
+    function updateHeroPosition() {
+        const stage = document.querySelector('.stage-area');
+        const hero = document.getElementById('hero');
+        const princess = document.getElementById('princess');
+        
+        if (stage && hero && princess) {
+            // Lấy chiều rộng sân khấu thực tế
+            let stageWidth = stage.offsetWidth;
+            
+            // Nếu sân khấu chưa hiện (chiều rộng = 0), dùng giá trị ước lượng an toàn
+            if (stageWidth === 0) stageWidth = 1088; 
+
+            // Khoảng cách tối đa hiệp sĩ cần đi = Rộng sân - (Rộng hiệp sĩ + Rộng công chúa)
+            // Trừ thêm 20px để họ đứng sát nhau chứ không chồng lên nhau quá nhiều
+            const heroWidth = 130;
+            const princessWidth = 130;
+            const maxDistance = stageWidth - heroWidth - princessWidth + 20;
+
+            const move = (curr / data.length) * maxDistance;
+            
+            // Đảm bảo không đi quá xa nếu logic có lỗi
+            if (move > maxDistance + 50) {
+                 hero.style.transform = `translateX(${maxDistance}px)`;
+            } else {
+                 hero.style.transform = `translateX(${move}px)`;
+            }
+
+            // Cập nhật thanh tiến độ
+            const pct = (curr / data.length) * 100;
+            document.getElementById('p-bar').style.width = pct + '%';
+        }
+    }
+
+    function loadQ() {
+        const d = gameData[curr]; // Dùng gameData đã xáo trộn
+        document.getElementById('q-idx').innerText = curr+1;
+        document.getElementById('q-content').innerText = d.q;
+        
+        // Đảm bảo vị trí đúng khi mới load (ví dụ lúc reset game)
+        updateHeroPosition();
+
+        // Đáp án
+        const grid = document.getElementById('ans-area');
+        grid.innerHTML='';
+        d.a.forEach((txt, i) => {
+            const b = document.createElement('button');
+            b.className='btn-ans'; b.innerText=txt;
+            b.onclick = () => check(i);
+            grid.appendChild(b);
+        });
+    }
+
+    function check(i) {
+        if(i === gameData[curr].c) { // Kiểm tra với gameData
+            beep('ok');
+            curr++; // Tăng bước đi
+            updateHeroPosition(); // DI CHUYỂN NGAY LẬP TỨC
+
+            // Tạm khóa nút để tránh bấm nhiều lần
+            const btns = document.querySelectorAll('.btn-ans');
+            btns.forEach(b => b.disabled = true);
+
+            if(curr < data.length) { // data.length là tổng số câu
+                // Đợi 0.5 giây cho hiệp sĩ bước đi rồi mới hiện câu tiếp
+                setTimeout(loadQ, 500);
+            } else {
+                // Đợi 0.5 giây cho bước cuối cùng (chạm công chúa) rồi mới hiện Win
+                setTimeout(win, 500);
+            }
+        } else {
+            beep('err');
+            clearInterval(timer);
+            toScreen('over-screen');
+        }
+    }
+
+    function win() {
+        clearInterval(timer);
+        const timeStr = document.getElementById('timer').innerText;
+        
+        let leaderboard = JSON.parse(localStorage.getItem('princess_game_ranking') || '[]');
+        leaderboard.push({ name: pName, seconds: sec, timeStr: timeStr });
+        leaderboard.sort((a, b) => a.seconds - b.seconds);
+        const top3 = leaderboard.slice(0, 3);
+        localStorage.setItem('princess_game_ranking', JSON.stringify(leaderboard));
+
+        let html = '';
+        if (top3.length > 0) {
+            top3.forEach((player, index) => {
+                let color = '#333'; let icon = '';
+                if(index === 0) { color = '#f1c40f'; icon = '👑'; }
+                else if(index === 1) { color = '#95a5a6'; icon = '🥈'; }
+                else if(index === 2) { color = '#cd7f32'; icon = '🥉'; }
+                
+                html += `<div class="rank-row">
+                            <span style="color:${color};">
+                                ${icon} ${index + 1}. ${player.name}
+                            </span> 
+                            <span>${player.timeStr}</span>
+                        </div>`;
+            });
+        }
+        document.getElementById('rank-list').innerHTML = html;
+        toScreen('win-screen');
+    }
+</script>
+
+</body>
+</html>
